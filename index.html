@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Examination System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg" aria-hidden="true">
+  <span class="blob blob--1"></span>
+  <span class="blob blob--2"></span>
+  <span class="blob blob--3"></span>
+  <span class="bg-grid"></span>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+<div id="modal-root"></div>
+
+<!-- ===================== SCREEN: START / ENROLMENT ===================== -->
+<section id="screen-start" class="screen screen--active">
+  <button type="button" id="btn-open-admin" class="admin-link">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    Admin
+  </button>
+
+  <div class="glass start-card">
+    <div class="brand">
+      <span class="brand-mark">OES</span>
+      <span class="brand-text">Online Examination System</span>
+    </div>
+
+    <h1 class="hero-title">Test your knowledge,<br><span class="grad-text">beat the clock.</span></h1>
+    <p class="hero-sub">Computer Science &amp; Web Technology &mdash; objective test</p>
+
+    <form id="start-form" autocomplete="off">
+      <div class="field-row">
+        <label class="field">
+          <span class="field-label">Full name</span>
+          <input type="text" id="student-name" placeholder="e.g. Aditi Sharma" maxlength="60" required>
+        </label>
+        <label class="field">
+          <span class="field-label">Email</span>
+          <input type="email" id="student-email" placeholder="you@college.edu" maxlength="80" required>
+        </label>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-box meta-box--violet"><span class="meta-num" id="meta-questions">15</span><span class="meta-label">Questions</span></div>
+        <div class="meta-box meta-box--cyan"><span class="meta-num" id="meta-duration">10:00</span><span class="meta-label">Duration</span></div>
+        <div class="meta-box meta-box--amber"><span class="meta-num" id="meta-marks">15</span><span class="meta-label">Total marks</span></div>
+        <div class="meta-box meta-box--pink"><span class="meta-num" id="meta-pass">40%</span><span class="meta-label">Pass mark</span></div>
+      </div>
+
+      <ul class="instructions">
+        <li>Each question has exactly one correct option. Use <kbd>A</kbd>&ndash;<kbd>D</kbd> or <kbd>1</kbd>&ndash;<kbd>4</kbd> to answer, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move.</li>
+        <li>Flag tricky questions with <strong>Mark for review</strong> and return to them.</li>
+        <li>The exam submits automatically when the timer reaches zero.</li>
+      </ul>
+
+      <button type="submit" id="btn-begin" class="btn btn--primary btn--block btn--lg">Begin examination</button>
+      <p id="start-error" class="form-error" hidden></p>
+    </form>
+
+    <p id="last-result-note" class="last-result-note" hidden></p>
+  </div>
+</section>
+
+<!-- ===================== SCREEN: EXAM ===================== -->
+<section id="screen-exam" class="screen">
+  <header class="exam-topbar glass">
+    <div class="topbar-id">
+      <span class="avatar" id="topbar-avatar">A</span>
+      <div>
+        <span class="topbar-label">Candidate</span>
+        <span id="topbar-name" class="topbar-value">&mdash;</span>
+      </div>
+    </div>
+    <div class="timer" id="timer" role="timer" aria-live="off">
+      <span class="timer-dot"></span>
+      <span id="timer-display">10:00</span>
+    </div>
+  </header>
+  <div class="timer-bar"><div id="timer-bar-fill" class="timer-bar-fill"></div></div>
+
+  <div class="exam-body">
+    <aside class="navigator glass">
+      <p class="panel-eyebrow">Question navigator</p>
+      <div id="navigator-grid" class="navigator-grid"></div>
+
+      <div class="legend">
+        <span><i class="dot dot--answered"></i>Answered</span>
+        <span><i class="dot dot--marked"></i>Marked</span>
+        <span><i class="dot dot--unseen"></i>Unanswered</span>
+      </div>
+
+      <div class="divider"></div>
+      <div class="progress-line">
+        <span>Progress</span>
+        <span id="progress-count">0 / 15</span>
+      </div>
+      <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+
+      <button id="btn-submit" class="btn btn--danger btn--block">Submit examination</button>
+    </aside>
+
+    <main class="question-panel glass">
+      <div class="question-head">
+        <span id="q-index" class="q-index">Question 01 / 15</span>
+        <button id="btn-mark" class="btn btn--ghost btn--small" type="button">Mark for review</button>
+      </div>
+      <p id="q-text" class="q-text">Question text appears here.</p>
+      <div id="q-options" class="options" role="radiogroup"></div>
+      <div class="question-nav">
+        <button id="btn-prev" class="btn btn--secondary" type="button">&larr; Previous</button>
+        <button id="btn-next" class="btn btn--primary" type="button">Next &rarr;</button>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ===================== SCREEN: RESULT ===================== -->
+<section id="screen-result" class="screen">
+  <div class="glass result-card">
+    <div class="brand">
+      <span class="brand-mark">OES</span>
+      <span class="brand-text">Result summary</span>
+    </div>
+    <h1 id="result-message" class="hero-title hero-title--sm">Well done!</h1>
+    <p id="result-name" class="hero-sub">&mdash;</p>
+
+    <div class="score-block">
+      <div class="score-ring" id="score-ring">
+        <svg class="score-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="grad-pass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#34d399"/>
+            </linearGradient>
+            <linearGradient id="grad-fail" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fb923c"/><stop offset="100%" stop-color="#fb7185"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+          <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <span id="score-percent">0%</span>
+      </div>
+      <div class="score-status">
+        <span id="result-status" class="status-pill">Pending</span>
+        <p id="result-line" class="score-line">0 of 15 correct</p>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box stat-box--green"><span id="stat-correct" class="stat-num">0</span><span class="stat-label">Correct</span></div>
+      <div class="stat-box stat-box--red"><span id="stat-wrong" class="stat-num">0</span><span class="stat-label">Incorrect</span></div>
+      <div class="stat-box stat-box--amber"><span id="stat-unanswered" class="stat-num">0</span><span class="stat-label">Unanswered</span></div>
+      <div class="stat-box stat-box--cyan"><span id="stat-time" class="stat-num">00:00</span><span class="stat-label">Time used</span></div>
+    </div>
+
+    <p class="panel-eyebrow review-title">Answer review</p>
+    <div id="review-list" class="review-list"></div>
+
+    <button id="btn-retake" class="btn btn--primary btn--block btn--lg">Back to start</button>
+  </div>
+</section>
+
+<!-- ===================== SCREEN: ADMIN LOGIN ===================== -->
+<section id="screen-admin-login" class="screen">
+  <div class="glass login-card">
+    <div class="brand">
+      <span class="brand-mark brand-mark--alt">OES</span>
+      <span class="brand-text">Admin Console</span>
+    </div>
+    <h1 class="hero-title hero-title--sm">Welcome back</h1>
+    <p class="hero-sub">Sign in to manage questions and view student performance.</p>
+
+    <form id="admin-login-form" autocomplete="off">
+      <label class="field">
+        <span class="field-label">Username</span>
+        <input type="text" id="admin-user" placeholder="admin" required>
+      </label>
+      <label class="field">
+        <span class="field-label">Password</span>
+        <input type="password" id="admin-pass" placeholder="Enter password" required>
+      </label>
+      <p id="admin-error" class="form-error" hidden>Incorrect username or password.</p>
+      <button type="submit" class="btn btn--primary btn--block btn--lg">Sign in</button>
+      <button type="button" id="btn-admin-back" class="btn btn--ghost btn--block">&larr; Back to exam</button>
+    </form>
+    <p class="hint">Demo credentials &middot; user <code>admin</code> &middot; password <code>admin123</code></p>
+  </div>
+</section>
+
+<!-- ===================== SCREEN: ADMIN CONSOLE ===================== -->
+<section id="screen-admin" class="screen">
+  <header class="admin-top glass">
+    <div class="brand">
+      <span class="brand-mark brand-mark--alt">OES</span>
+      <span class="brand-text">Admin Console</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Admin sections">
+      <button class="tab tab--active" data-tab="overview" role="tab" type="button">Dashboard</button>
+      <button class="tab" data-tab="questions" role="tab" type="button">Questions</button>
+      <button class="tab" data-tab="students" role="tab" type="button">Students</button>
+      <button class="tab" data-tab="settings" role="tab" type="button">Settings</button>
+    </nav>
+    <button id="btn-admin-logout" class="btn btn--ghost btn--small" type="button">Log out</button>
+  </header>
+
+  <div class="admin-body">
+
+    <!-- Dashboard -->
+    <div class="panel panel--active" id="panel-overview">
+      <div id="kpi-grid" class="kpi-grid"></div>
+
+      <div class="chart-grid">
+        <div class="glass card">
+          <h3 class="card-title">Score distribution</h3>
+          <p class="card-sub">Number of attempts per score band</p>
+          <div id="chart-dist" class="bars"></div>
+        </div>
+        <div class="glass card">
+          <h3 class="card-title">Pass vs fail</h3>
+          <p class="card-sub">Across all completed attempts</p>
+          <div class="donut-wrap">
+            <div id="donut" class="donut"><span id="donut-label">&mdash;</span></div>
+            <ul class="donut-legend">
+              <li><i class="dot dot--pass"></i><span id="legend-pass">0 passed</span></li>
+              <li><i class="dot dot--fail"></i><span id="legend-fail">0 failed</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="glass card">
+          <h3 class="card-title">Top performers</h3>
+          <p class="card-sub">Best score per student</p>
+          <ol id="leaderboard" class="leaderboard"></ol>
+        </div>
+        <div class="glass card">
+          <h3 class="card-title">Recent attempts</h3>
+          <p class="card-sub">Latest completed exams</p>
+          <div id="recent-list" class="recent"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Questions -->
+    <div class="panel" id="panel-questions">
+      <div class="two-col">
+        <form id="q-form" class="glass card" autocomplete="off">
+          <h3 class="card-title">Add a question</h3>
+          <p class="card-sub">Four options, one correct answer.</p>
+          <label class="field">
+            <span class="field-label">Question</span>
+            <textarea id="q-text-input" rows="3" maxlength="300" placeholder="Type the question here" required></textarea>
+          </label>
+          <div id="q-opts" class="opt-inputs">
+            <label class="opt-input"><input type="radio" name="correct" value="0"><span class="opt-letter opt-letter--0">A</span><input type="text" class="opt-text" maxlength="120" placeholder="Option A" required></label>
+            <label class="opt-input"><input type="radio" name="correct" value="1"><span class="opt-letter opt-letter--1">B</span><input type="text" class="opt-text" maxlength="120" placeholder="Option B" required></label>
+            <label class="opt-input"><input type="radio" name="correct" value="2"><span class="opt-letter opt-letter--2">C</span><input type="text" class="opt-text" maxlength="120" placeholder="Option C" required></label>
+            <label class="opt-input"><input type="radio" name="correct" value="3"><span class="opt-letter opt-letter--3">D</span><input type="text" class="opt-text" maxlength="120" placeholder="Option D" required></label>
+          </div>
+          <p class="hint hint--left">Select the radio button next to the correct option.</p>
+          <p id="q-form-error" class="form-error" hidden></p>
+          <button type="submit" class="btn btn--primary btn--block">Add question</button>
+        </form>
+
+        <div class="glass card">
+          <div class="card-head">
+            <h3 class="card-title">Question bank <span id="q-count" class="count-pill">0</span></h3>
+            <button id="btn-reset-questions" class="btn btn--ghost btn--small" type="button">Restore defaults</button>
+          </div>
+          <div id="q-list" class="q-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Students -->
+    <div class="panel" id="panel-students">
+      <div class="glass card">
+        <div class="card-head card-head--wrap">
+          <div>
+            <h3 class="card-title">Enrolled students <span id="s-count" class="count-pill">0</span></h3>
+            <p class="card-sub">Everyone who has registered, with their performance.</p>
+          </div>
+          <div class="toolbar">
+            <input type="search" id="student-search" class="search" placeholder="Search name or email">
+            <button id="btn-export" class="btn btn--secondary btn--small" type="button">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Student</th><th>Enrolled</th><th class="num">Attempts</th><th class="num">Best</th><th class="num">Average</th><th>Status</th></tr>
+            </thead>
+            <tbody id="students-body"></tbody>
+          </table>
+        </div>
+        <p id="students-empty" class="empty" hidden>No students match. Students appear here as soon as they enrol on the start screen.</p>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="panel" id="panel-settings">
+      <div class="two-col">
+        <form id="settings-form" class="glass card">
+          <h3 class="card-title">Exam settings</h3>
+          <p class="card-sub">Applied to the next exam a student starts.</p>
+          <label class="field">
+            <span class="field-label">Duration (minutes)</span>
+            <input type="number" id="set-duration" min="1" max="180" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Pass mark (%)</span>
+            <input type="number" id="set-pass" min="1" max="100" required>
+          </label>
+          <button type="submit" class="btn btn--primary btn--block">Save settings</button>
+        </form>
+
+        <div class="glass card">
+          <h3 class="card-title">Data tools</h3>
+          <p class="card-sub">Everything is stored in this browser&rsquo;s localStorage.</p>
+          <div class="tool-list">
+            <div class="tool">
+              <div><strong>Generate demo data</strong><span>Adds 12 sample students with scores so you can see the dashboard populated.</span></div>
+              <button id="btn-demo" class="btn btn--secondary btn--small" type="button">Generate</button>
+            </div>
+            <div class="tool">
+              <div><strong>Clear results</strong><span>Deletes all exam attempts but keeps enrolled students.</span></div>
+              <button id="btn-clear-results" class="btn btn--danger btn--small" type="button">Clear</button>
+            </div>
+            <div class="tool">
+              <div><strong>Remove all students</strong><span>Deletes every student and every result.</span></div>
+              <button id="btn-clear-all" class="btn btn--danger btn--small" type="button">Remove all</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<script src="js/questions.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
